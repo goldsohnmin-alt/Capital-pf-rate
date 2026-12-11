@@ -190,9 +190,9 @@ summary{cursor:pointer;min-height:32px}
 <li>요구금리 = 조달금리 × (1 − E) + EL + OPEX + ROE × E ÷ (1 − 세율)</li>
 <li>조달금리 = 여전채 민평 + 조달 가산. 변동 = CD91 + (여전채 − 같은 만기 IRS) + 조달 가산</li>
 <li>조달 가산 기본값(bp): 3개월 1 · 6개월 10 · 9개월 16 · 1년 16 · 1.5년 9 · 2년 7 · 2.5년 7 · 3년 5</li>
-<li>EL = 0.2%(AA-) + 민감도 × (그 등급 − AA- 여전채 2년)</li>
+<li>EL = 0.2%, 모든 회사 공통(PF 대출 자체의 손실이라 빌려주는 회사 등급과 무관. 회사 신용위험은 조달금리에 반영)</li>
 <li>OPEX = 회사 판관비 ÷ 총자산 × PF 비율(67.5%)</li>
-<li>E = 회사 자본 ÷ 총자산 (상한 25%) · 목표 ROE = AA- 기준 + 등급 가산(A+ 1, A 2, A- 3, BBB 4%p)</li>
+<li>E = 회사 자본 ÷ 총자산 (상한 25%)</li>
 <li>ROE 회사별 = 회사 ROE 3년 평균, 목표 ROE보다 낮으면 목표 ROE</li>
 <li>회사별 재무 = 금융감독원 FISIS 회사별 분기 재무(판관비·대손상각비·자본·ROE)</li>
 <li>범위 = 등급 안 회사별 요구금리의 25~75% 구간</li>
@@ -230,7 +230,6 @@ const CURVE=LAST.y;
 const POOL=POOLD.cos,PY=POOLD.years,NY=PY.length-1;
 // 풀이 있는 등급과 화면 이름, 등급별 목표 ROE 가산(%p)
 const PGN={'AA-':'AA-','A+':'A+','A0':'A','BBB':'BBB+·BBB'};
-const ROEADD={'AA+':0,'AA0':0,'AA-':0,'A+':1,'A0':2,'A-':3,'BBB':4};
 const ECAP=25; // 자기자본 비중 상한(%)
 const PB={mode:'pool',tenor:5,addm:'curve',add:0,w:100,el:0.2,opex:0.9,opr:67.5,elm:'mkt',elk:0.5,elp:0.1,opm:'co',eq:13,roem:'co',roe:10,co:'',tax:27.5,fee:0,yrs:2,mkt:''};
 const PRESETS={
@@ -273,10 +272,10 @@ function costm(r){
   const fund=F.cof*(1-E),cap=val('roe')*E/(1-t),req=fund+el+opex+cap;
   return {...F,el,opex,fund,cap,req,lo:req,hi:req,E,t,roe:val('roe'),pool:false};
 }
-// 등급 풀의 EL (회사 공통). 이번 달 = EL 기준(AA-) + 민감도 × (그 등급 − AA- 여전채 2년)
+// EL: 등급과 무관하게 공통. 과거 달은 시장(A+−AA- 스프레드)·PF·실적에 따라 움직임
 function elg(r,g){
-  const y2=x=>x.y[g][5]-x.y['AA-'][5],base=val('el')+val('elk')*y2(LAST),m=$('elm').value;
-  if(m==='mkt')return Math.max(0,val('el')+val('elk')*(sp(r)-sp(LAST))+val('elk')*y2(r));
+  const base=val('el'),m=$('elm').value;
+  if(m==='mkt')return Math.max(0,base+val('elk')*(sp(r)-sp(LAST)));
   if(m==='pf'){const a=pfa(r),b=pfa(LAST);return a!=null&&b!=null?Math.max(0,base+val('elp')*(a-b)):base;}
   if(m==='act')return base*medy(g,'c',yi(r))/medy(g,'c',NY);
   return base;
@@ -287,8 +286,8 @@ const coOf=n=>POOL.find(c=>c.n===n);
 function costp(r,all){
   const g=$('grade').value,one=!all&&$('co').value?coOf($('co').value):null,F=fundp(r,g);if(!F)return null;
   const P=one?[one]:gpool(g);
-  const el=elg(r,g),t=val('tax')/100,rb=val('roe')+(ROEADD[g]||0),y=$('opm').value==='co'?yi(r):NY,rc=$('roem').value==='co';
-  // 회사별: 그해까지 3년 평균 ROE, 입력한 목표 ROE(등급 가산 포함)보다 낮으면 목표 ROE
+  const el=elg(r,g),t=val('tax')/100,rb=val('roe'),y=$('opm').value==='co'?yi(r):NY,rc=$('roem').value==='co';
+  // 회사별: 그해까지 3년 평균 ROE, 입력한 목표 ROE보다 낮으면 목표 ROE
   const cs=P.map(c=>{const roe=rc&&c.r?Math.max(rb,c.r[yi(r)]):rb,opex=val('opr')/100*c.o[y],E=Math.min(c.e[NY],ECAP)/100,fund=F.cof*(1-E),cap=roe*E/(1-t);return {n:c.n,rt:c.rt,cc:c.c[NY],roe,opex,E,fund,cap,req:fund+el+opex+cap};});
   const R=cs.map(x=>x.req),M=k=>med(cs.map(x=>x[k]));
   return {...F,el,opex:M('opex'),fund:M('fund'),cap:M('cap'),E:M('E'),t,roe:M('roe'),rb,req:med(R),lo:qt(R,.25),hi:qt(R,.75),n:P.length,cos:cs,pool:true,one};
@@ -361,12 +360,12 @@ let last={};
 function calc(){
   const g=$('grade').value,ti=+$('tenor').value,pm=$('mode').value==='pool',pool=isPool();
   for(const [id,show] of [['l_opex',!pm],['l_eq',!pm],['l_opr',pm],['l_roem',pm],['l_co',pm]])$(id).style.display=show?'':'none';
-  $('l_el_t').textContent=pm?'EL (AA- 기준)':'EL';$('l_roe_t').textContent=pm?($('roem').value==='co'?'ROE 하한 (AA- 기준)':'목표 ROE (AA- 기준)'):'목표 ROE';
+  $('l_roe_t').textContent=pm&&$('roem').value==='co'?'ROE 하한':'목표 ROE';
   $('pnote').textContent=pm&&!pool?`${g}: PF 취급 캐피탈 없음 → 직접 입력 값으로 계산`:'';
   const C=cost(LAST),{cof,E,t,el,fund,cap,req,opex,roe}=C,w=val('w');
   const yrs=Math.max(val('yrs'),0.25),feeY=val('fee')/yrs,mkt=val('mkt');
   $('cfix').textContent=f2(C.fix)+'%';$('cadd').textContent=Math.round(C.add*100)+'bp';$('cflt').textContent=f2(C.flt)+'%';$('ccd').textContent=f2(LAST.cd)+'%';$('ccs').textContent=f2(C.cs)+'%p';$('csw').textContent=f2(C.sw)+'%'+(C.est?' (추정)':C.px?' (국고채 대용)':'');
-  $('elk').disabled=!pm&&$('elm').value!=='mkt';$('elp').disabled=$('elm').value!=='pf';
+  $('elk').disabled=$('elm').value!=='mkt';$('elp').disabled=$('elm').value!=='pf';
   const Q=k=>pool&&!C.one?` ${rg(qt(C.cos.map(x=>x[k]),.25),qt(C.cos.map(x=>x[k]),.75))}`:'';
   const parts=[['조달비용',fund,'--c1',(w>=100?`여전채 ${g} ${TEN[ti]}`:w<=0?`변동`:`고정 ${w}%`)+` ${f2(cof)}%`],['예상손실',el,'--c2',''],['운영비',opex,'--c3',pool&&!C.one?'범위'+Q('opex'):''],['자본비용',cap,'--c4',(pool&&!C.one&&$('roem').value==='co'?`ROE${Q('roe')}%`:`ROE ${f2(roe)}%`)+(pool&&!C.one?' · 범위'+Q('cap'):'')]];
   $('req').innerHTML=(pool?rg(C.lo,C.hi):f2(req))+'<small>%</small>';
@@ -383,7 +382,7 @@ function calc(){
   for(const c of document.querySelectorAll('#curve td[data-g]'))c.classList.toggle('sel',c.dataset.g===g&&+c.dataset.i===ti);
   const cur={};for(const k of IDS)cur[k]=$(k).value;
   for(const b of document.querySelectorAll('#presets button')){const p=PRESETS[b.dataset.p];b.classList.toggle('on',IDS.every(k=>String(p[k])===String(cur[k])));}
-  last=cur;try{localStorage.setItem('pfcalc_pub9',JSON.stringify(cur));}catch(e){}
+  last=cur;try{localStorage.setItem('pfcalc_pub10',JSON.stringify(cur));}catch(e){}
 }
 function pick(n){const c=coOf(n);if(!c)return;$('mode').value='pool';$('grade').value=c.g;$('co').value=n;calc();}
 $('co').addEventListener('input',()=>{const c=coOf($('co').value);if(c)$('grade').value=c.g;});
@@ -394,7 +393,7 @@ for(const k of IDS)$(k).addEventListener('input',calc);
 $('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(b)load(PRESETS[b.dataset.p]);});
 $('reset').addEventListener('click',()=>load(PRESETS[DEF]));
 $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('formula').textContent);$('copy').textContent='복사했습니다';}catch(e){$('copy').textContent='복사할 수 없습니다';}setTimeout(()=>$('copy').textContent='계산식 복사',1500);});
-let saved=null;try{saved=JSON.parse(localStorage.getItem('pfcalc_pub9')||'null');}catch(e){}
+let saved=null;try{saved=JSON.parse(localStorage.getItem('pfcalc_pub10')||'null');}catch(e){}
 load(saved&&IDS.every(k=>k in saved)?saved:PRESETS[DEF]);
 })();
 </script>
