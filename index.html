@@ -368,12 +368,12 @@ function calc(){
   $('cfix').textContent=f2(C.fix)+'%';$('cadd').textContent=Math.round(C.add*100)+'bp';$('cflt').textContent=f2(C.flt)+'%';$('ccd').textContent=f2(LAST.cd)+'%';$('ccs').textContent=f2(C.cs)+'%p';$('csw').textContent=f2(C.sw)+'%'+(C.est?' (추정)':C.px?' (국고채 대용)':'');
   $('elk').disabled=!pm&&$('elm').value!=='mkt';$('elp').disabled=$('elm').value!=='pf';
   const Q=k=>pool&&!C.one?` ${rg(qt(C.cos.map(x=>x[k]),.25),qt(C.cos.map(x=>x[k]),.75))}`:'';
-  const parts=[['조달비용',fund,'--c1',(w>=100?`여전채 ${g} ${TEN[ti]}`:w<=0?`변동`:`고정 ${w}%`)+` ${f2(cof)}%`],['예상손실',el,'--c2',''],['운영비',opex,'--c3',pool?'범위'+Q('opex'):''],['자본비용',cap,'--c4',(pool&&!C.one&&$('roem').value==='co'?`ROE${Q('roe')}%`:`ROE ${f2(roe)}%`)+(pool&&!C.one?' · 범위'+Q('cap'):'')]];
+  const parts=[['조달비용',fund,'--c1',(w>=100?`여전채 ${g} ${TEN[ti]}`:w<=0?`변동`:`고정 ${w}%`)+` ${f2(cof)}%`],['예상손실',el,'--c2',''],['운영비',opex,'--c3',pool&&!C.one?'범위'+Q('opex'):''],['자본비용',cap,'--c4',(pool&&!C.one&&$('roem').value==='co'?`ROE${Q('roe')}%`:`ROE ${f2(roe)}%`)+(pool&&!C.one?' · 범위'+Q('cap'):'')]];
   $('req').innerHTML=(pool?rg(C.lo,C.hi):f2(req))+'<small>%</small>';
   const GA=pool&&C.one?costp(LAST,true):null;
-  $('reqsub').textContent=!pool?'':C.one?`${C.one.n}캐피탈 (${C.one.rt}) · 같은 등급 ${PGN[g]} ${GA.n}개사 범위 ${rg(GA.lo,GA.hi)}%`:`${PGN[g]} ${C.n}개사 · 25~75% 구간 · 중앙값 ${f2(req)}% (아래 구성도 중앙값)`;
+  $('reqsub').textContent=!pool?'':C.one?`${C.one.n} (${C.one.rt}) · 같은 등급 ${PGN[g]} ${GA.n}개사 범위 ${rg(GA.lo,GA.hi)}%`:`${PGN[g]} ${C.n}개사 · 25~75% 구간 · 중앙값 ${f2(req)}% (아래 구성도 중앙값)`;
   $('bar').innerHTML=parts.map(p=>`<div title="${p[0]} ${f2(p[1])}%p" style="width:${Math.max(0,p[1])/req*100}%;background:var(${p[2]})"></div>`).join('');
-  $('leg').innerHTML=parts.map(p=>`<span class="sw" style="background:var(${p[2]})"></span><span>${p[0]} <span style="color:var(--mute);font-size:13px">${p[3]}</span></span><span class="num">${f2(p[1])}%p</span>`).join('')+`<span></span><span class="tot">${pool?'중앙값':'합계'}</span><span class="num tot">${f2(req)}%</span>`;
+  $('leg').innerHTML=parts.map(p=>`<span class="sw" style="background:var(${p[2]})"></span><span>${p[0]} <span style="color:var(--mute);font-size:13px">${p[3]}</span></span><span class="num">${f2(p[1])}%p</span>`).join('')+`<span></span><span class="tot">${pool&&!C.one?'중앙값':'합계'}</span><span class="num tot">${f2(req)}%</span>`;
   $('coupon').textContent=(pool?rg(C.lo-feeY,C.hi-feeY):f2(req-feeY))+'%';
   $('gap').textContent=mkt?(pool?sg(mkt-C.hi)+' ~ '+sg(mkt-C.lo):sg(mkt-req))+'%p':'—';
   $('impl').textContent=mkt?f2(mkt+feeY-fund-opex-cap)+'%':'—';
