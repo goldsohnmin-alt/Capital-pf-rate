@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-여전사(캐피탈사) PF 요구금리 사이트. GitHub `goldsohnmin-alt/capital-pf-rate`, Pages는 `main` 브랜치 루트.
+여전사(캐피탈사) PF 요구금리 사이트. GitHub `goldsohnmin-alt/Capital-pf-rate`(대문자 C, Pages 주소도 대소문자 구분), Pages는 `main` 브랜치 루트.
 2026-12-11 daily-site(`C:\dev\daily-site`, 일일 금융지표)의 `docs/pf/`에서 분리했다. 두 사이트는 별개로 관리한다.
 
 ## 파일
