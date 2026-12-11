@@ -1,0 +1,24 @@
+# CLAUDE.md
+
+여전사(캐피탈사) PF 요구금리 사이트. GitHub `goldsohnmin-alt/capital-pf-rate`, Pages는 `main` 브랜치 루트.
+2026-12-11 daily-site(`C:\dev\daily-site`, 일일 금융지표)의 `docs/pf/`에서 분리했다. 두 사이트는 별개로 관리한다.
+
+## 파일
+- `index.html` : 계산기 화면. `base.json`, `pool.json`, 그리고 daily-site의 `https://goldsohnmin-alt.github.io/Daily-/history.json`(같은 github.io 출처)을 읽는다.
+- `base.json` : 2023-01~지난달 월말 여전채(AA+~BBB)·국고·IRS·CD·CP·PF 단기물. `tools/build_pf_base.py`로 만든다.
+- `pool.json` : 등급별 PF 캐피탈 22개사의 연도별 판관비율·대손비용률·자기자본비율(이름은 등급별 목록만). `C:\dev\rates_db\build_pool_json.py`로 만든다.
+- `tools/` : `build_pf_base.py`, `fetch_yj_hist.py`·`fetch_yj_low.py`(KOFIA 월말 여전채, daily-site의 collectors_v6 사용), `make_monthly_xlsx.py`(검증용 월별 엑셀, 예전 단일값 방식).
+- `data/` (커밋 안 함) : yj_hist*.csv, irs_hist.csv(한국자금중개는 최근 3년만 주므로 지우지 말 것), METHOD.md(공개 페이지에서 뺀 근거 설명), pf_monthly.xlsx.
+
+## 실행 (daily-site의 가상환경 사용)
+```
+C:\dev\daily-site\.venv\Scripts\python.exe C:\dev\capital_pf\tools\build_pf_base.py
+C:\dev\daily-site\.venv\Scripts\python.exe -I C:\dev\rates_db\fisis_fetch.py      (FISIS_API_KEY 필요, 분기마다)
+C:\dev\daily-site\.venv\Scripts\python.exe -I C:\dev\rates_db\build_capital_metrics.py
+C:\dev\daily-site\.venv\Scripts\python.exe -I C:\dev\rates_db\build_pool_json.py
+```
+
+## 지켜야 할 것
+- 저장소와 사이트는 Public이다. 민평 원자료(rates_db), 회사별 지표와 이름의 대응, 회사 내부 자료는 커밋하지 않는다.
+- 공개 페이지 문구는 짧게. 긴 근거는 `data/METHOD.md`에만 둔다.
+- 커밋 작성자: git config로 이름/메일을 바꾸지 않는다. 커밋 전 작성자 확인을 받는다.
