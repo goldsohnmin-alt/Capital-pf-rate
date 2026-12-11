@@ -76,6 +76,9 @@ summary{cursor:pointer;min-height:32px}
 .pools div{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:14px}
 .pools b{font:600 16px "Inter Tight",Inter,sans-serif;margin-right:6px}
 .pools span{display:block;color:var(--mute);margin-top:2px}
+.pools button.cb{border:0;background:none;padding:0 2px;min-height:0;font:inherit;color:var(--ink,inherit);text-decoration:underline;text-decoration-color:var(--line);cursor:pointer}
+.pools button.cb.on{color:var(--red);font-weight:600}
+#ctab tbody tr{cursor:pointer}#ctab tbody tr.on td{color:var(--red);font-weight:600}
 .calc{font-size:14px;color:var(--mute);margin:10px 0 0;padding-left:18px}
 @media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.out{position:static;order:-1}}
 @media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}}
@@ -85,7 +88,7 @@ summary{cursor:pointer;min-height:32px}
 <body>
 <div class="band"><div class="wrap">
 <h1>여전사 PF 요구금리 계산기</h1>
-<p class="lede">요구금리 = 조달비용 + 예상손실 + 운영비 + 자본비용. 등급별 PF 취급 캐피탈의 재무로 범위를 구합니다.</p>
+<p class="lede">요구금리 = 조달비용 + 예상손실 + 운영비 + 자본비용. PF 취급 캐피탈 22개사 각각의 공시 재무(금융감독원 FISIS)로 회사별 요구금리를 구합니다. 회사 이름을 누르면 조회됩니다.</p>
 <div class="pools" id="pools"></div>
 
 <div class="grid">
@@ -94,7 +97,8 @@ summary{cursor:pointer;min-height:32px}
 
 <fieldset><legend>조달금리</legend>
 <div class="row">
-<label>계산 방식<select id="mode"><option value="pool">등급 풀 (범위)</option><option value="man">직접 입력</option></select></label>
+<label>계산 방식<select id="mode"><option value="pool">회사별 재무</option><option value="man">직접 입력</option></select></label>
+<label id="l_co">회사<select id="co"></select></label>
 <label>신용등급<select id="grade"></select></label>
 <label>만기<select id="tenor"></select></label>
 <label>조달 가산<select id="addm"><option value="curve">기본값</option><option value="none">없음</option></select></label>
@@ -120,6 +124,7 @@ summary{cursor:pointer;min-height:32px}
 <fieldset><legend>자본비용</legend>
 <div class="row">
 <label class="u" id="l_eq">자기자본 비중<input id="eq" type="number" step="0.5" inputmode="decimal"><span>%</span></label>
+<label id="l_roem">ROE 기준<select id="roem"><option value="co">회사별 실적 (3년 평균)</option><option value="fix">공통</option></select></label>
 <label class="u"><span id="l_roe_t">목표 ROE</span><input id="roe" type="number" step="0.5" inputmode="decimal"><span>%</span></label>
 <label class="u">세율<input id="tax" type="number" step="0.1" inputmode="decimal"><span>%</span></label>
 </div>
@@ -153,6 +158,12 @@ summary{cursor:pointer;min-height:32px}
 </div>
 
 <section class="card notes">
+<h2>회사별 요구금리</h2>
+<div class="scroll"><table class="bt" id="ctab"></table></div>
+<p class="src">행을 누르면 그 회사로 계산합니다. 대손비용률은 참고용(회사 전체, EL에는 쓰지 않음).</p>
+</section>
+
+<section class="card notes">
 <h2>등급별 요약</h2>
 <div class="scroll"><table class="bt" id="ptab"></table></div>
 <p class="src">재무: 금융감독원 FISIS (<span id="pbasis"></span>, 최근 12개월) · 등급·PF 취급사: 한국신용평가</p>
@@ -182,6 +193,8 @@ summary{cursor:pointer;min-height:32px}
 <li>EL = 0.2%(AA-) + 민감도 × (그 등급 − AA- 여전채 2년)</li>
 <li>OPEX = 회사 판관비 ÷ 총자산 × PF 비율(67.5%)</li>
 <li>E = 회사 자본 ÷ 총자산 (상한 25%) · 목표 ROE = AA- 기준 + 등급 가산(A+ 1, A 2, A- 3, BBB 4%p)</li>
+<li>ROE 회사별 = 회사 ROE 3년 평균, 목표 ROE보다 낮으면 목표 ROE</li>
+<li>회사별 재무 = 금융감독원 FISIS 회사별 분기 재무(판관비·대손상각비·자본·ROE)</li>
 <li>범위 = 등급 안 회사별 요구금리의 25~75% 구간</li>
 </ul>
 </details>
@@ -219,7 +232,7 @@ const POOL=POOLD.cos,PY=POOLD.years,NY=PY.length-1;
 const PGN={'AA-':'AA-','A+':'A+','A0':'A','BBB':'BBB+·BBB'};
 const ROEADD={'AA+':0,'AA0':0,'AA-':0,'A+':1,'A0':2,'A-':3,'BBB':4};
 const ECAP=25; // 자기자본 비중 상한(%)
-const PB={mode:'pool',tenor:5,addm:'curve',add:0,w:100,el:0.2,opex:0.9,opr:67.5,elm:'mkt',elk:0.5,elp:0.1,opm:'co',eq:13,roe:10,tax:27.5,fee:0,yrs:2,mkt:''};
+const PB={mode:'pool',tenor:5,addm:'curve',add:0,w:100,el:0.2,opex:0.9,opr:67.5,elm:'mkt',elk:0.5,elp:0.1,opm:'co',eq:13,roem:'co',roe:10,co:'',tax:27.5,fee:0,yrs:2,mkt:''};
 const PRESETS={
 'AA-':{...PB,grade:'AA-'},
 'A+':{...PB,grade:'A+'},
@@ -229,7 +242,7 @@ const PRESETS={
 '직접 입력':{...PB,mode:'man',grade:'AA-'}};
 const DEF='AA-';
 const $=id=>document.getElementById(id);
-const IDS=['mode','grade','tenor','addm','add','w','el','opex','opr','elm','elk','elp','opm','eq','roe','tax','fee','yrs','mkt'];
+const IDS=['mode','grade','tenor','addm','add','w','el','opex','opr','elm','elk','elp','opm','eq','roem','roe','co','tax','fee','yrs','mkt'];
 // PF 단기물 − CP91, 그 달까지 3개월 평균(자료 있는 달만)
 function pfa(r){const i=SERIES.indexOf(r),v=SERIES.slice(Math.max(0,i-2),i+1).filter(x=>x.pf!=null&&x.cp!=null).map(x=>x.pf-x.cp);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null;}
 // 만기별 기본 조달 가산(bp): 3월 6월 9월 1년 1.5년 2년 2.5년 3년
@@ -269,12 +282,16 @@ function elg(r,g){
   return base;
 }
 // 등급 풀: 회사마다 OPEX(회사 판관비율 × 비율)·자기자본 비중이 다르고, 요구금리의 25~75% 구간을 범위로 씀
-function costp(r){
-  const g=$('grade').value,P=gpool(g),F=fundp(r,g);if(!F)return null;
-  const el=elg(r,g),t=val('tax')/100,roe=val('roe')+(ROEADD[g]||0),y=$('opm').value==='co'?yi(r):NY;
-  const cs=P.map(c=>{const opex=val('opr')/100*c.o[y],E=Math.min(c.e[NY],ECAP)/100,fund=F.cof*(1-E),cap=roe*E/(1-t);return {opex,E,fund,cap,req:fund+el+opex+cap};});
+// all=true면 회사 선택을 무시하고 등급 전체
+const coOf=n=>POOL.find(c=>c.n===n);
+function costp(r,all){
+  const g=$('grade').value,one=!all&&$('co').value?coOf($('co').value):null,F=fundp(r,g);if(!F)return null;
+  const P=one?[one]:gpool(g);
+  const el=elg(r,g),t=val('tax')/100,rb=val('roe')+(ROEADD[g]||0),y=$('opm').value==='co'?yi(r):NY,rc=$('roem').value==='co';
+  // 회사별: 그해까지 3년 평균 ROE, 입력한 목표 ROE(등급 가산 포함)보다 낮으면 목표 ROE
+  const cs=P.map(c=>{const roe=rc&&c.r?Math.max(rb,c.r[yi(r)]):rb,opex=val('opr')/100*c.o[y],E=Math.min(c.e[NY],ECAP)/100,fund=F.cof*(1-E),cap=roe*E/(1-t);return {n:c.n,rt:c.rt,cc:c.c[NY],roe,opex,E,fund,cap,req:fund+el+opex+cap};});
   const R=cs.map(x=>x.req),M=k=>med(cs.map(x=>x[k]));
-  return {...F,el,opex:M('opex'),fund:M('fund'),cap:M('cap'),E:M('E'),t,roe,req:med(R),lo:qt(R,.25),hi:qt(R,.75),n:P.length,cos:cs,pool:true};
+  return {...F,el,opex:M('opex'),fund:M('fund'),cap:M('cap'),E:M('E'),t,roe:M('roe'),rb,req:med(R),lo:qt(R,.25),hi:qt(R,.75),n:P.length,cos:cs,pool:true,one};
 }
 const isPool=()=>$('mode').value==='pool'&&gpool($('grade').value).length>0;
 const cost=r=>isPool()?costp(r):costm(r);
@@ -283,7 +300,9 @@ const sg=x=>(x>=0?'+':'−')+f2(Math.abs(x));
 const rg=(a,b)=>Math.abs(a-b)<0.005?f2(a):f2(a)+'~'+f2(b);
 $('asof').textContent=ASOF+' 기준';$('asof2').textContent=ASOF;
 $('grade').innerHTML=Object.keys(CURVE).map(g=>`<option value="${g}">${g}${gpool(g).length?` (${gpool(g).length}개사)`:''}</option>`).join('');
-$('pools').innerHTML=Object.keys(PGN).filter(g=>(POOLD.names||{})[g]).map(g=>`<div><b>${PGN[g]}</b>${POOLD.names[g].length}개사<span>${POOLD.names[g].join(' · ')}</span></div>`).join('');
+const cosOf=g=>gpool(g).slice().sort((a,b)=>a.n.localeCompare(b.n,'ko'));
+$('pools').innerHTML=Object.keys(PGN).filter(g=>gpool(g).length).map(g=>`<div><b>${PGN[g]}</b>${gpool(g).length}개사<span>${cosOf(g).map(c=>`<button type="button" class="cb" data-co="${c.n}">${c.n}</button>`).join(' · ')}</span></div>`).join('');
+$('co').innerHTML='<option value="">등급 전체 (범위)</option>'+Object.keys(PGN).filter(g=>gpool(g).length).map(g=>`<optgroup label="${PGN[g]}">`+cosOf(g).map(c=>`<option value="${c.n}">${c.n} (${c.rt})</option>`).join('')+'</optgroup>').join('');
 $('tenor').innerHTML=TEN.map((t,i)=>`<option value="${i}">${t}</option>`).join('');
 $('curve').innerHTML='<thead><tr><th>등급</th>'+TEN.map(t=>`<th>${t}</th>`).join('')+'</tr></thead><tbody>'+Object.entries(CURVE).map(([g,v])=>`<tr><td>${g}</td>`+v.map((x,i)=>`<td data-g="${g}" data-i="${i}">${x.toFixed(3)}</td>`).join('')+'</tr>').join('')+'</tbody>';
 $('presets').innerHTML=Object.keys(PRESETS).map(k=>`<button type="button" data-p="${k}">${k}</button>`).join('');
@@ -293,7 +312,7 @@ function hist(){
   const s=$('hsvg'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
   const pts=SERIES.map(r=>{const c=cost(r);return c?{m:r.m,cof:c.cof,el:c.el,opex:c.opex,req:c.req,lo:c.lo,hi:c.hi,cp:r.cp,pf:r.pf,sw:c.sw,px:c.px}:null;}).filter(Boolean);
   if(pts.length<2){s.innerHTML='';$('hstat').innerHTML='';$('htab').innerHTML='';return;}
-  const pool=isPool();
+  const pool=isPool()&&!$('co').value;
   const L=[['req',pool?'요구금리 (띠: 범위)':'요구금리','var(--red)',2.5],['cof','조달금리 CoF','var(--c1)',1.5],['el','예상손실 EL','var(--c2)',1.2,'2 3'],['pf','PF 단기물 금리','var(--c3)',1.5],['cp','CP91','var(--mute)',1.2,'4 3']];
   $('lg2').innerHTML=L.map(l=>`<span><i style="background:${l[4]?'repeating-linear-gradient(90deg,'+l[2]+' 0 4px,transparent 4px 7px)':l[2]}"></i>${l[1]}</span>`).join('');
   const m={l:40,r:W<520?12:56,t:10,b:26},vals=pts.flatMap(p=>[...L.map(l=>p[l[0]]),p.lo,p.hi]).filter(v=>v!=null);
@@ -320,39 +339,57 @@ function ptab(){
   const keep=$('grade').value,rows=[];
   for(const g of Object.keys(PGN)){
     const P=gpool(g);if(!P.length||!LAST.y[g])continue;
-    $('grade').value=g;const C=costp(LAST);
+    $('grade').value=g;const C=costp(LAST,true);
     const Q=a=>rg(qt(a,.25),qt(a,.75));
-    rows.push(`<tr><td>${PGN[g]}</td><td>${P.length}</td><td>${f2(C.cof)}</td><td>${f2(C.el)}</td><td>${Q(C.cos.map(x=>x.opex))}</td><td>${Q(P.map(c=>Math.min(c.e[NY],ECAP)))}</td><td>${f2(C.roe)}</td><td><b>${rg(C.lo,C.hi)}</b></td></tr>`);
+    rows.push(`<tr><td>${PGN[g]}</td><td>${P.length}</td><td>${f2(C.cof)}</td><td>${f2(C.el)}</td><td>${Q(C.cos.map(x=>x.opex))}</td><td>${Q(P.map(c=>Math.min(c.e[NY],ECAP)))}</td><td>${$('roem').value==='co'?Q(C.cos.map(x=>x.roe)):f2(C.roe)}</td><td><b>${rg(C.lo,C.hi)}</b></td></tr>`);
   }
   $('grade').value=keep;
   $('ptab').innerHTML='<thead><tr><th>등급</th><th>회사</th><th>조달금리</th><th>EL</th><th>OPEX</th><th>자기자본</th><th>ROE</th><th>요구금리</th></tr></thead><tbody>'+rows.join('')+'</tbody>';
 }
+// 회사별 표 (등급마다 그 등급 조달금리·EL로)
+function ctab(){
+  const keep=$('grade').value,rows=[],sel=$('mode').value==='pool'?$('co').value:'';
+  for(const g of Object.keys(PGN)){
+    if(!gpool(g).length||!LAST.y[g])continue;
+    $('grade').value=g;const C=costp(LAST,true);
+    for(const x of C.cos.slice().sort((a,b)=>b.req-a.req))rows.push(`<tr data-co="${x.n}"${x.n===sel?' class="on"':''}><td>${x.n}</td><td>${x.rt}</td><td>${f2(C.cof)}</td><td>${f2(C.el)}</td><td>${f2(x.opex)}</td><td>${f2(x.E*100)}</td><td>${f2(x.roe)}</td><td>${f2(x.cc)}</td><td><b>${f2(x.req)}</b></td></tr>`);
+  }
+  $('grade').value=keep;
+  $('ctab').innerHTML='<thead><tr><th>회사</th><th>등급</th><th>조달금리</th><th>EL</th><th>OPEX</th><th>자기자본</th><th>ROE</th><th>대손비용률</th><th>요구금리</th></tr></thead><tbody>'+rows.join('')+'</tbody>';
+}
 let last={};
 function calc(){
   const g=$('grade').value,ti=+$('tenor').value,pm=$('mode').value==='pool',pool=isPool();
-  for(const [id,show] of [['l_opex',!pm],['l_eq',!pm],['l_opr',pm]])$(id).style.display=show?'':'none';
-  $('l_el_t').textContent=pm?'EL (AA- 기준)':'EL';$('l_roe_t').textContent=pm?'목표 ROE (AA- 기준)':'목표 ROE';
+  for(const [id,show] of [['l_opex',!pm],['l_eq',!pm],['l_opr',pm],['l_roem',pm],['l_co',pm]])$(id).style.display=show?'':'none';
+  $('l_el_t').textContent=pm?'EL (AA- 기준)':'EL';$('l_roe_t').textContent=pm?($('roem').value==='co'?'ROE 하한 (AA- 기준)':'목표 ROE (AA- 기준)'):'목표 ROE';
   $('pnote').textContent=pm&&!pool?`${g}: PF 취급 캐피탈 없음 → 직접 입력 값으로 계산`:'';
   const C=cost(LAST),{cof,E,t,el,fund,cap,req,opex,roe}=C,w=val('w');
   const yrs=Math.max(val('yrs'),0.25),feeY=val('fee')/yrs,mkt=val('mkt');
   $('cfix').textContent=f2(C.fix)+'%';$('cadd').textContent=Math.round(C.add*100)+'bp';$('cflt').textContent=f2(C.flt)+'%';$('ccd').textContent=f2(LAST.cd)+'%';$('ccs').textContent=f2(C.cs)+'%p';$('csw').textContent=f2(C.sw)+'%'+(C.est?' (추정)':C.px?' (국고채 대용)':'');
   $('elk').disabled=!pm&&$('elm').value!=='mkt';$('elp').disabled=$('elm').value!=='pf';
-  const Q=k=>pool?` ${rg(qt(C.cos.map(x=>x[k]),.25),qt(C.cos.map(x=>x[k]),.75))}`:'';
-  const parts=[['조달비용',fund,'--c1',(w>=100?`여전채 ${g} ${TEN[ti]}`:w<=0?`변동`:`고정 ${w}%`)+` ${f2(cof)}%`],['예상손실',el,'--c2',''],['운영비',opex,'--c3',pool?'범위'+Q('opex'):''],['자본비용',cap,'--c4',`ROE ${f2(roe)}%`+(pool?' · 범위'+Q('cap'):'')]];
+  const Q=k=>pool&&!C.one?` ${rg(qt(C.cos.map(x=>x[k]),.25),qt(C.cos.map(x=>x[k]),.75))}`:'';
+  const parts=[['조달비용',fund,'--c1',(w>=100?`여전채 ${g} ${TEN[ti]}`:w<=0?`변동`:`고정 ${w}%`)+` ${f2(cof)}%`],['예상손실',el,'--c2',''],['운영비',opex,'--c3',pool?'범위'+Q('opex'):''],['자본비용',cap,'--c4',(pool&&!C.one&&$('roem').value==='co'?`ROE${Q('roe')}%`:`ROE ${f2(roe)}%`)+(pool&&!C.one?' · 범위'+Q('cap'):'')]];
   $('req').innerHTML=(pool?rg(C.lo,C.hi):f2(req))+'<small>%</small>';
-  $('reqsub').textContent=pool?`${PGN[g]} ${C.n}개사 · 25~75% 구간 · 중앙값 ${f2(req)}% (아래 구성도 중앙값)`:'';
+  const GA=pool&&C.one?costp(LAST,true):null;
+  $('reqsub').textContent=!pool?'':C.one?`${C.one.n}캐피탈 (${C.one.rt}) · 같은 등급 ${PGN[g]} ${GA.n}개사 범위 ${rg(GA.lo,GA.hi)}%`:`${PGN[g]} ${C.n}개사 · 25~75% 구간 · 중앙값 ${f2(req)}% (아래 구성도 중앙값)`;
   $('bar').innerHTML=parts.map(p=>`<div title="${p[0]} ${f2(p[1])}%p" style="width:${Math.max(0,p[1])/req*100}%;background:var(${p[2]})"></div>`).join('');
   $('leg').innerHTML=parts.map(p=>`<span class="sw" style="background:var(${p[2]})"></span><span>${p[0]} <span style="color:var(--mute);font-size:13px">${p[3]}</span></span><span class="num">${f2(p[1])}%p</span>`).join('')+`<span></span><span class="tot">${pool?'중앙값':'합계'}</span><span class="num tot">${f2(req)}%</span>`;
   $('coupon').textContent=(pool?rg(C.lo-feeY,C.hi-feeY):f2(req-feeY))+'%';
   $('gap').textContent=mkt?(pool?sg(mkt-C.hi)+' ~ '+sg(mkt-C.lo):sg(mkt-req))+'%p':'—';
   $('impl').textContent=mkt?f2(mkt+feeY-fund-opex-cap)+'%':'—';
-  $('roa').textContent='약 '+f2(roe*E)+'%';$('eqx').textContent=f2(E*100)+'%';$('lev').textContent=E?(1/E).toFixed(1):'—';hist();ptab();
-  $('formula').textContent=(pool?'중앙값: ':'')+`${f2(cof)}×(1−${f2(E)}) + ${f2(el)} + ${f2(opex)} + ${f2(roe)}×${f2(E)}÷(1−${+t.toFixed(3)}) = ${f2(fund+el+opex+cap)}%`+(pool?` · 범위 ${rg(C.lo,C.hi)}%`:'')+(feeY?` · 수수료 연 ${f2(feeY)}%p 빼면 표면금리 ${pool?rg(C.lo-feeY,C.hi-feeY):f2(req-feeY)}%`:'');
+  $('roa').textContent='약 '+f2(roe*E)+'%';$('eqx').textContent=f2(E*100)+'%';$('lev').textContent=E?(1/E).toFixed(1):'—';hist();ptab();ctab();
+  for(const b of document.querySelectorAll('.pools button.cb'))b.classList.toggle('on',pm&&b.dataset.co===$('co').value);
+  $('formula').textContent=(pool?(C.one?C.one.n+': ':'중앙값: '):'')+`${f2(cof)}×(1−${f2(E)}) + ${f2(el)} + ${f2(opex)} + ${f2(roe)}×${f2(E)}÷(1−${+t.toFixed(3)}) = ${f2(fund+el+opex+cap)}%`+(pool&&!C.one?` · 범위 ${rg(C.lo,C.hi)}%`:'')+(feeY?` · 수수료 연 ${f2(feeY)}%p 빼면 표면금리 ${pool?rg(C.lo-feeY,C.hi-feeY):f2(req-feeY)}%`:'');
   for(const c of document.querySelectorAll('#curve td[data-g]'))c.classList.toggle('sel',c.dataset.g===g&&+c.dataset.i===ti);
   const cur={};for(const k of IDS)cur[k]=$(k).value;
   for(const b of document.querySelectorAll('#presets button')){const p=PRESETS[b.dataset.p];b.classList.toggle('on',IDS.every(k=>String(p[k])===String(cur[k])));}
   last=cur;try{localStorage.setItem('pfcalc_pub9',JSON.stringify(cur));}catch(e){}
 }
+function pick(n){const c=coOf(n);if(!c)return;$('mode').value='pool';$('grade').value=c.g;$('co').value=n;calc();}
+$('co').addEventListener('input',()=>{const c=coOf($('co').value);if(c)$('grade').value=c.g;});
+$('grade').addEventListener('input',()=>{const c=coOf($('co').value);if(c&&c.g!==$('grade').value)$('co').value='';});
+$('pools').addEventListener('click',e=>{const b=e.target.closest('button.cb');if(b)pick(b.dataset.co);});
+$('ctab').addEventListener('click',e=>{const t=e.target.closest('tr[data-co]');if(t)pick(t.dataset.co);});
 for(const k of IDS)$(k).addEventListener('input',calc);
 $('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(b)load(PRESETS[b.dataset.p]);});
 $('reset').addEventListener('click',()=>load(PRESETS[DEF]));
