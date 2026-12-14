@@ -6,7 +6,7 @@
 ## 파일
 - `index.html` : 계산기 화면. `base.json`, `pool.json`, 그리고 daily-site의 `https://goldsohnmin-alt.github.io/Daily-/history.json`(같은 github.io 출처)을 읽는다.
 - `base.json` : 2023-01~지난달 월말 여전채(AA+~BBB)·국고·IRS·CD·CP·PF 단기물. `tools/build_pf_base.py`로 만든다.
-- `pool.json` : PF 캐피탈 22개사의 이름·등급과 연도별 판관비율·대손비용률·자기자본비율·ROE(3년 평균), 조달비용률(k), 회사 가산(f)·그룹 목표 ROE(h). 금감원 FISIS 공시 재무. `C:\dev\rates_db\build_pool_json.py`로 만든다(f·h 표는 그 안에 손으로 넣음, 근거는 `data/METHOD.md`).
+- `pool.json` : PF 캐피탈 23개사(현대캐피탈 AA+ 포함)의 이름·등급과 연도별 판관비율·대손비용률·자기자본비율·ROE(3년 평균), 조달비용률(k), 회사 가산(f)·그룹 목표 ROE(h). 금감원 FISIS 공시 재무. `C:\dev\rates_db\build_pool_json.py`로 만든다(f·h 표는 그 안에 손으로 넣음, 근거는 `data/METHOD.md`).
 - `tools/` : `build_pf_base.py`, `fetch_yj_hist.py`·`fetch_yj_low.py`(KOFIA 월말 여전채, daily-site의 collectors_v6 사용), `make_monthly_xlsx.py`(검증용 월별 엑셀, 예전 단일값 방식).
 - `data/` (커밋 안 함) : yj_hist*.csv, irs_hist.csv(한국자금중개는 최근 3년만 주므로 지우지 말 것), METHOD.md(공개 페이지에서 뺀 근거 설명), pf_monthly.xlsx, research/(2026-12 보정에 쓴 딜·감사보고서 금리 관측치).
 
