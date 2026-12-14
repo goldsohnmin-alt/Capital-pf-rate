@@ -193,8 +193,8 @@ summary{cursor:pointer;min-height:32px}
 <li>조달금리 = 여전채 민평 + 조달 가산 + 회사 가산. 변동 = CD91 + (여전채 − 같은 만기 IRS) + 조달 가산 + 회사 가산</li>
 <li>조달 가산 기본값(bp): 3개월 1 · 6개월 10 · 9개월 16 · 1년 16 · 1.5년 9 · 2년 7 · 2.5년 7 · 3년 5</li>
 <li>회사 가산(%p) = AA-는 회사 조달비용률(FISIS, 최근 12개월) − AA- 중앙값(±0.3 상한). A+·A·BBB는 채권 발행금리 − 등급 민평(KIS자산평가 주간 자료, 2025~2026). 발행 자료가 없는 한국자산은 사모채, 오케이는 FISIS 조달비용률로 구함</li>
-<li>EL = 0.6%, 모든 회사 공통(PF 대출 자체의 손실이라 빌려주는 회사와 무관). 과거 달은 PF 연동: 0.3 × (PF 단기물 − CP91, 3개월 평균)의 변화만큼 더함. 두 값은 2023~2026년 PF 선순위 딜 금리 22건에 맞춘 값</li>
-<li>OPEX = 회사 판관비 ÷ 총자산 × PF 비율(67.5%). 판관비율은 0.6% 상한(소매금융 판관비가 PF 금리에 얹히지 않게)</li>
+<li>EL = 0.2%, 모든 회사 공통(PF 대출 자체의 손실이라 빌려주는 회사와 무관, 현대커머셜 실무 기준). 과거 달은 PF 연동: 0.3 × (PF 단기물 − CP91, 3개월 평균)의 변화만큼 더함</li>
+<li>OPEX = 회사 판관비 ÷ 총자산 × PF 비율(77%). 현대커머셜 PF OPEX 0.9%(실무 기준)에 맞춘 비율. 판관비율은 1.17% 상한, 즉 OPEX 최대 0.9%(소매금융 판관비가 PF 금리에 얹히지 않게)</li>
 <li>E = 15%, 모든 회사 공통(PF 대출에 묶는 자본. 회사 전체 자본비율은 다른 사업 몫이 섞여 쓰지 않음)</li>
 <li>ROE 회사별 = 그룹이 공시한 목표 ROE(한국금융지주·키움증권 15%)와 회사 실제 ROE(3년 평균) 중 낮은 값. 기본 목표 ROE보다 낮으면 기본값. JB우리 12%, 미래에셋 8%는 PF 딜 금리(오송 PF 등)에 맞춘 값</li>
 <li>회사별 재무 = 금융감독원 FISIS 회사별 분기 재무(판관비·이자비용·차입부채)</li>
@@ -232,9 +232,10 @@ const TEN=['3월','6월','9월','1년','1년6월','2년','2년6월','3년'];
 const CURVE=LAST.y;
 const POOL=POOLD.cos,PY=POOLD.years,NY=PY.length-1;
 // 풀이 있는 등급과 화면 이름
-const PGN={'AA-':'AA-','A+':'A+','A0':'A','BBB':'BBB+·BBB'};
-const PB={mode:'pool',tenor:5,addm:'curve',add:0,w:100,el:0.6,opex:0.4,opr:67.5,ocap:0.6,elm:'pf',elk:0.5,elp:0.3,opm:'co',eq:15,roem:'co',roe:10,co:'',fm:'co',tax:27.5,fee:0,yrs:2,mkt:''};
+const PGN={'AA+':'AA+','AA-':'AA-','A+':'A+','A0':'A','BBB':'BBB+·BBB'};
+const PB={mode:'pool',tenor:5,addm:'curve',add:0,w:100,el:0.2,opex:0.9,opr:77,ocap:1.17,elm:'pf',elk:0.5,elp:0.3,opm:'co',eq:15,roem:'co',roe:10,co:'',fm:'co',tax:27.5,fee:0,yrs:2,mkt:''};
 const PRESETS={
+'AA+':{...PB,grade:'AA+'},
 'AA-':{...PB,grade:'AA-'},
 'A+':{...PB,grade:'A+'},
 'A':{...PB,grade:'A0'},
@@ -386,7 +387,7 @@ function calc(){
   for(const c of document.querySelectorAll('#curve td[data-g]'))c.classList.toggle('sel',c.dataset.g===g&&+c.dataset.i===ti);
   const cur={};for(const k of IDS)cur[k]=$(k).value;
   for(const b of document.querySelectorAll('#presets button')){const p=PRESETS[b.dataset.p];b.classList.toggle('on',IDS.every(k=>String(p[k])===String(cur[k])));}
-  last=cur;try{localStorage.setItem('pfcalc_pub11',JSON.stringify(cur));}catch(e){}
+  last=cur;try{localStorage.setItem('pfcalc_pub12',JSON.stringify(cur));}catch(e){}
 }
 function pick(n){const c=coOf(n);if(!c)return;$('mode').value='pool';$('grade').value=c.g;$('co').value=n;calc();}
 $('co').addEventListener('input',()=>{const c=coOf($('co').value);if(c)$('grade').value=c.g;});
@@ -397,7 +398,7 @@ for(const k of IDS)$(k).addEventListener('input',calc);
 $('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(b)load(PRESETS[b.dataset.p]);});
 $('reset').addEventListener('click',()=>load(PRESETS[DEF]));
 $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('formula').textContent);$('copy').textContent='복사했습니다';}catch(e){$('copy').textContent='복사할 수 없습니다';}setTimeout(()=>$('copy').textContent='계산식 복사',1500);});
-let saved=null;try{saved=JSON.parse(localStorage.getItem('pfcalc_pub11')||'null');}catch(e){}
+let saved=null;try{saved=JSON.parse(localStorage.getItem('pfcalc_pub12')||'null');}catch(e){}
 load(saved&&IDS.every(k=>k in saved)?saved:PRESETS[DEF]);
 })();
 </script>
