@@ -196,7 +196,7 @@ summary{cursor:pointer;min-height:32px}
 <li>EL = 0.6%, 모든 회사 공통(PF 대출 자체의 손실이라 빌려주는 회사와 무관). 과거 달은 PF 연동: 0.3 × (PF 단기물 − CP91, 3개월 평균)의 변화만큼 더함. 두 값은 2023~2026년 PF 선순위 딜 금리 22건에 맞춘 값</li>
 <li>OPEX = 회사 판관비 ÷ 총자산 × PF 비율(67.5%). 판관비율은 0.6% 상한(소매금융 판관비가 PF 금리에 얹히지 않게)</li>
 <li>E = 15%, 모든 회사 공통(PF 대출에 묶는 자본. 회사 전체 자본비율은 다른 사업 몫이 섞여 쓰지 않음)</li>
-<li>ROE 회사별 = 그룹이 공시한 목표 ROE(JB금융·한국금융지주·키움증권 15%)와 회사 실제 ROE(3년 평균) 중 낮은 값. 기본 목표 ROE보다 낮으면 기본값</li>
+<li>ROE 회사별 = 그룹이 공시한 목표 ROE(한국금융지주·키움증권 15%)와 회사 실제 ROE(3년 평균) 중 낮은 값. 기본 목표 ROE보다 낮으면 기본값. JB우리 12%, 미래에셋 8%는 PF 딜 금리(오송 PF 등)에 맞춘 값</li>
 <li>회사별 재무 = 금융감독원 FISIS 회사별 분기 재무(판관비·이자비용·차입부채)</li>
 <li>범위 = 등급 안 회사별 요구금리의 25~75% 구간</li>
 </ul>
@@ -291,7 +291,7 @@ function costp(r,all){
   const el=elg(r,g),t=val('tax')/100,rb=val('roe'),y=$('opm').value==='co'?yi(r):NY,rc=$('roem').value==='co';
   const E=val('eq')/100,oc=val('ocap')>0?val('ocap'):Infinity,fm=$('fm').value==='co';
   // 회사별: 조달 = 등급 조달금리 + 회사 가산, 목표 ROE = max(기본값, 그룹 목표와 회사 실제 ROE 중 낮은 값), 자기자본 비중은 공통
-  const cs=P.map(c=>{const cf=fm&&c.f!=null?c.f:0,cof=F.cof+cf,roe=rc&&c.h!=null?Math.max(rb,c.h):rb,opex=val('opr')/100*Math.min(c.o[y],oc),fund=cof*(1-E),cap=roe*E/(1-t);return {n:c.n,rt:c.rt,cf,cof,roe,opex,E,fund,cap,req:fund+el+opex+cap};});
+  const cs=P.map(c=>{const cf=fm&&c.f!=null?c.f:0,cof=F.cof+cf,roe=rc&&c.h!=null?(c.hl?c.h:Math.max(rb,c.h)):rb,opex=val('opr')/100*Math.min(c.o[y],oc),fund=cof*(1-E),cap=roe*E/(1-t);return {n:c.n,rt:c.rt,cf,cof,roe,opex,E,fund,cap,req:fund+el+opex+cap};});
   const R=cs.map(x=>x.req),M=k=>med(cs.map(x=>x[k]));
   return {...F,gcof:F.cof,cof:M('cof'),el,opex:M('opex'),fund:M('fund'),cap:M('cap'),E,t,roe:M('roe'),rb,req:med(R),lo:qt(R,.25),hi:qt(R,.75),n:P.length,cos:cs,pool:true,one};
 }
