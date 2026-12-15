@@ -1,6 +1,7 @@
 """여전사 PF 금리 사이트(index.html)가 읽는 월별 기초 자료 base.json 을 만든다.
 이 PC에만 있는 자료를 쓰므로 PC에서 가끔(한 달에 한 번쯤) 돌린다. 안 돌려도 페이지는
 daily-site 의 history.json 으로 그 뒤 날짜를 스스로 이어 붙인다.
+- 은행채(금융채 I: 은행채 AAA·산금채·중금채): bk_hist.csv(KOFIA 월말, fetch_bank_hist.py) + history.json 행 14·12·13
 - 여전채·국고채: yj_hist.csv(AA+~A0)·yj_hist_low.csv(A-·BBB)(KOFIA 월말, 2023-01~2026-08) + docs/history.json(2026-09~)
 - IRS 1~5Y: 한국자금중개 엑셀 주소(2023-12-11 이후만 있음), 월말 이전 마지막 날
 - CD91·CP91: spc_rates ecos_daily.csv, 없으면 history.json 참고값
@@ -33,6 +34,15 @@ with open(os.path.join(HERE, "yj_hist_low.csv"), encoding="utf-8") as f:
     for r in csv.DictReader(f):
         if r["grade"] != "KTB" and r["date"][:7] in cur:
             cur[r["date"][:7]][1][r["grade"]] = [round(float(r[t]), 3) for t in TEN]
+# 은행채 월말 (은행 탭): BK=은행채 AAA, KDB=산금채, IBK=중금채
+bk = {}
+BK_CSV = os.path.join(HERE, "bk_hist.csv")
+if os.path.exists(BK_CSV):
+    with open(BK_CSV, encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            if r["grade"] != "KTB":
+                bk.setdefault(r["date"][:7], {})[r["grade"]] = [round(float(r[t]), 3) for t in TEN]
+BKROW = {14: "BK", 12: "KDB", 13: "IBK"}
 h = json.load(open(os.path.join(ROOT, "docs", "history.json"), encoding="utf-8"))
 ref = {}
 for d in sorted(h):
@@ -42,6 +52,8 @@ for d in sorted(h):
     if not mx or len(mx) != 43 or d[:7] < "2026-09":
         continue
     cur[d[:7]] = (d, {g: [round(x, 3) for x in mx[i][:8]] for i, g in {0: "KTB", **G}.items()})
+    if all(x is not None for i in BKROW for x in mx[i][:8]):
+        bk[d[:7]] = {g: [round(x, 3) for x in mx[i][:8]] for i, g in BKROW.items()}
 
 # 2) IRS (한국자금중개) - 받은 것은 irs_hist.csv 에 두고 모자란 뒷부분만 다시 받는다
 IRS_CSV = os.path.join(HERE, "irs_hist.csv")
@@ -99,6 +111,8 @@ for m in sorted(cur):
                  "cd": cd.get(m, rf.get("CD(91일)")), "cp": cp.get(m, rf.get("CP(91일)")),
                  "s": irs_at(d),
                  "pf": round(st.median(pf[m]), 3) if len(pf.get(m, [])) >= 10 else None})
+    if len(bk.get(m, {})) == 3:
+        rows[-1]["b"] = bk[m]
 # 한국자금중개 IRS가 없는 달(2023-11 이전): 개인 DB(C:\dev\rates_db)의 IRS 3년(민평 일별)으로 1·2년을 추정
 #   IRS tY ≈ 국고 tY + (IRS 3Y − 국고 3Y). 2023-12~2026-11 실제 2년물 대비 평균 오차 0.04%p
 import sqlite3  # noqa: E402

@@ -5,16 +5,17 @@
 
 ## 파일
 - `index.html` : 계산기 화면. `base.json`, `pool.json`, 그리고 daily-site의 `https://goldsohnmin-alt.github.io/Daily-/history.json`(같은 github.io 출처)을 읽는다.
-- `base.json` : 2023-01~지난달 월말 여전채(AA+~BBB)·국고·IRS·CD·CP·PF 단기물. `tools/build_pf_base.py`로 만든다.
-- `pool.json` : PF 캐피탈 23개사(현대캐피탈 AA+ 포함)의 이름·등급과 연도별 판관비율·대손비용률·자기자본비율·ROE(3년 평균), 조달비용률(k), 회사 가산(f)·그룹 목표 ROE(h). 금감원 FISIS 공시 재무. `C:\dev\rates_db\build_pool_json.py`로 만든다(f·h 표는 그 안에 손으로 넣음, 근거는 `data/METHOD.md`).
-- `tools/` : `build_pf_base.py`, `fetch_yj_hist.py`·`fetch_yj_low.py`(KOFIA 월말 여전채, daily-site의 collectors_v6 사용), `make_monthly_xlsx.py`(검증용 월별 엑셀, 예전 단일값 방식).
-- `data/` (커밋 안 함) : yj_hist*.csv, irs_hist.csv(한국자금중개는 최근 3년만 주므로 지우지 말 것), METHOD.md(공개 페이지에서 뺀 근거 설명), pf_monthly.xlsx, research/(2026-12 보정에 쓴 딜·감사보고서 금리 관측치).
+- `base.json` : 2023-01~지난달 월말 여전채(AA+~BBB)·은행채(AAA·산금채·중금채, `b`)·국고·IRS·CD·CP·PF 단기물. `tools/build_pf_base.py`로 만든다.
+- `pool.json` : PF 캐피탈 23개사(현대캐피탈 AA+ 포함)와 은행 13곳(`bk`=1, 은행 지표는 `C:\dev\rates_db\bank_metrics.py`)의 이름·등급과 연도별 판관비율·대손비용률·자기자본비율·ROE(3년 평균), 조달비용률(k), 회사 가산(f)·그룹 목표 ROE(h). 금감원 FISIS 공시 재무. `C:\dev\rates_db\build_pool_json.py`로 만든다(f·h 표는 그 안에 손으로 넣음, 근거는 `data/METHOD.md`).
+- `tools/` : `build_pf_base.py`, `fetch_yj_hist.py`·`fetch_yj_low.py`(KOFIA 월말 여전채)·`fetch_bank_hist.py`(KOFIA 월말 은행채, 둘 다 daily-site의 collectors_v6 사용), `make_monthly_xlsx.py`(검증용 월별 엑셀, 예전 단일값 방식).
+- `data/` (커밋 안 함) : yj_hist*.csv, bk_hist.csv, irs_hist.csv(한국자금중개는 최근 3년만 주므로 지우지 말 것), METHOD.md(공개 페이지에서 뺀 근거 설명), pf_monthly.xlsx, research/(2026-12 보정에 쓴 딜·감사보고서 금리 관측치).
 
 ## 실행 (daily-site의 가상환경 사용)
 ```
 C:\dev\daily-site\.venv\Scripts\python.exe C:\dev\capital_pf\tools\build_pf_base.py
 C:\dev\daily-site\.venv\Scripts\python.exe -I C:\dev\rates_db\fisis_fetch.py      (FISIS_API_KEY 필요, 분기마다)
 C:\dev\daily-site\.venv\Scripts\python.exe -I C:\dev\rates_db\build_capital_metrics.py
+C:\dev\daily-site\.venv\Scripts\python.exe -I C:\dev\rates_db\bank_fetch.py      (은행 13곳 FISIS, 분기마다)
 C:\dev\daily-site\.venv\Scripts\python.exe -I C:\dev\rates_db\build_pool_json.py
 ```
 
