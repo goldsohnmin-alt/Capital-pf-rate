@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>여전사 PF 요구금리 계산기</title>
-<meta name="claude:search" content="여전사(캐피탈사)가 PF 대출에 요구하는 최소 금리를 조달금리, 예상손실, 운영비, 자본비용을 더해 계산하는 도구입니다. 여전채 등급과 만기를 고르고 비용 가정을 바꾸면 요구금리와 구성 막대가 바로 바뀝니다. 시장 금리에서 위험비용을 거꾸로 구하는 역산과 취급수수료 환산도 있습니다. 대출 가격결정, RAROC, 원가가산 금리 계산기와 비슷합니다.">
+<title>캐피탈·은행 PF 요구금리 계산기</title>
+<meta name="claude:search" content="캐피탈사·은행이 PF 대출에 요구하는 최소 금리를 조달금리, 예상손실, 운영비, 자본비용을 더해 계산하는 도구입니다. 여전채 등급과 만기를 고르고 비용 가정을 바꾸면 요구금리와 구성 막대가 바로 바뀝니다. 시장 금리에서 위험비용을 거꾸로 구하는 역산과 취급수수료 환산도 있습니다. 대출 가격결정, RAROC, 원가가산 금리 계산기와 비슷합니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -78,6 +78,9 @@ summary{cursor:pointer;min-height:32px}
 .pools span{display:block;color:var(--mute);margin-top:2px}
 .pools button.cb{border:0;background:none;padding:0 2px;min-height:0;font:inherit;color:var(--ink,inherit);text-decoration:underline;text-decoration-color:var(--line);cursor:pointer}
 .pools button.cb.on{color:var(--red);font-weight:600}
+.proto{opacity:.5}
+.proto:hover,.proto.on{opacity:.8}
+.pools div.proto b::after{content:" 시범";font:400 11px Inter,sans-serif;color:var(--mute);margin-left:4px}
 #ctab tbody tr{cursor:pointer}#ctab tbody tr.on td{color:var(--red);font-weight:600}
 .calc{font-size:14px;color:var(--mute);margin:10px 0 0;padding-left:18px}
 @media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.out{position:static;order:-1}}
@@ -87,7 +90,7 @@ summary{cursor:pointer;min-height:32px}
 </head>
 <body>
 <div class="band"><div class="wrap">
-<h1>여전사 PF 요구금리 계산기</h1>
+<h1>캐피탈·은행 PF 요구금리 계산기</h1>
 <p class="lede">요구금리 = 조달비용 + 예상손실 + 운영비 + 자본비용. PF 취급 캐피탈 23개사와 은행 13곳 각각의 실제 조달금리와 그룹 목표 ROE로 회사별 요구금리를 구합니다. 가정은 업계 표준 및 내부 계산식을 따릅니다. 회사 이름을 누르면 조회됩니다.</p>
 <div class="pools" id="pools"></div>
 
@@ -198,7 +201,7 @@ summary{cursor:pointer;min-height:32px}
 <li>E = 15%, 모든 회사 공통(PF 대출에 묶는 자본. 회사 전체 자본비율은 다른 사업 몫이 섞여 쓰지 않음)</li>
 <li>ROE 회사별 = 그룹이 공시한 목표 ROE(키움증권 15%)와 회사 실제 ROE(3년 평균) 중 낮은 값. 기본 목표 ROE보다 낮으면 기본값. JB우리·우리금융 12%, 메리츠 13%, 한국투자 11%</li>
 <li>회사별 재무 = 금융감독원 FISIS 회사별 분기 재무(판관비·이자비용·차입부채)</li>
-<li>은행(시중·특수·지방 13곳): 조달 = 은행채 AAA 민평 + 조달 가산 + 은행 가산(예금 은행은 FISIS 조달비용률 − 중앙값, ±0.3 상한. 산업·기업은 산금채·중금채 − 은행채 AAA). OPEX = 판관비율 × 33%(판관비 대부분이 소매 점포). 자기자본 = 보통주자본비율(최대 13%) × PF 위험가중치 100%</li>
+<li>은행(시중·특수·지방 13곳, 시범): 조달 = 은행채 AAA 민평 + 조달 가산 + 은행 가산(예금 은행은 FISIS 조달비용률 − 중앙값, ±0.3 상한. 산업·기업은 산금채·중금채 − 은행채 AAA). OPEX = 판관비율 × 33%(판관비 대부분이 소매 점포). 자기자본 = 보통주자본비율(최대 13%) × PF 위험가중치 100%</li>
 <li>범위 = 등급 안 회사별 요구금리의 25~75% 구간</li>
 </ul>
 </details>
@@ -206,9 +209,9 @@ summary{cursor:pointer;min-height:32px}
 </div></div>
 
 <script>
+(async()=>{
 // 은행 묶음 → 조달 곡선(은행채 AAA, KOFIA 금융채 I)
 const BG={'시중은행':'BK','특수은행':'BK','지방은행':'BK'};
-(async()=>{
 let SERIES,POOLD;
 try{
   const [b,h,pl]=await Promise.all([fetch('base.json',{cache:'no-cache'}).then(r=>r.json()),fetch('https://goldsohnmin-alt.github.io/Daily-/history.json',{cache:'no-cache'}).then(r=>r.json()),fetch('pool.json',{cache:'no-cache'}).then(r=>r.json())]);
@@ -311,10 +314,10 @@ const rg=(a,b)=>Math.abs(a-b)<0.005?f2(a):f2(a)+'~'+f2(b);
 $('asof').textContent=ASOF+' 기준';$('asof2').textContent=ASOF;
 $('grade').innerHTML=Object.keys(CURVE).map(g=>`<option value="${g}">${g}${gpool(g).length?` (${gpool(g).length}개사)`:''}</option>`).join('');
 const cosOf=g=>gpool(g).slice().sort((a,b)=>a.n.localeCompare(b.n,'ko'));
-$('pools').innerHTML=Object.keys(PGN).filter(g=>gpool(g).length).map(g=>`<div><b>${PGN[g]}</b>${gpool(g).length}개사<span>${cosOf(g).map(c=>`<button type="button" class="cb" data-co="${c.n}">${c.n}</button>`).join(' · ')}</span></div>`).join('');
+$('pools').innerHTML=Object.keys(PGN).filter(g=>gpool(g).length).map(g=>`<div${BG[g]?' class="proto"':''}><b>${PGN[g]}</b>${gpool(g).length}개사<span>${cosOf(g).map(c=>`<button type="button" class="cb" data-co="${c.n}">${c.n}</button>`).join(' · ')}</span></div>`).join('');
 $('co').innerHTML='<option value="">등급 전체 (범위)</option>'+Object.keys(PGN).filter(g=>gpool(g).length).map(g=>`<optgroup label="${PGN[g]}">`+cosOf(g).map(c=>`<option value="${c.n}">${c.n} (${c.rt})</option>`).join('')+'</optgroup>').join('');
 $('tenor').innerHTML=TEN.map((t,i)=>`<option value="${i}">${t}</option>`).join('');
-$('curve').innerHTML='<thead><tr><th>등급</th>'+TEN.map(t=>`<th>${t}</th>`).join('')+'</tr></thead><tbody>'+Object.entries(CURVE).filter(([g])=>!BG[g]||g==='시중은행').map(([g,v])=>`<tr><td>${BG[g]?'은행채 AAA':g}</td>`+v.map((x,i)=>`<td data-g="${g}" data-i="${i}">${x.toFixed(3)}</td>`).join('')+'</tr>').join('')+'</tbody>';
+$('curve').innerHTML='<thead><tr><th>등급</th>'+TEN.map(t=>`<th>${t}</th>`).join('')+'</tr></thead><tbody>'+Object.entries(CURVE).filter(([g])=>!BG[g]||g==='시중은행').map(([g,v])=>`<tr${BG[g]?' class="proto"':''}><td>${BG[g]?'은행채 AAA':g}</td>`+v.map((x,i)=>`<td data-g="${g}" data-i="${i}">${x.toFixed(3)}</td>`).join('')+'</tr>').join('')+'</tbody>';
 $('presets').innerHTML=Object.keys(PRESETS).map(k=>`<button type="button" data-p="${k}">${k}</button>`).join('');
 $('pbasis').textContent=POOLD.basis;
 
@@ -351,7 +354,7 @@ function ptab(){
     const P=gpool(g);if(!P.length||!LAST.y[g])continue;
     $('grade').value=g;const C=costp(LAST,true);
     const Q=a=>rg(qt(a,.25),qt(a,.75));
-    rows.push(`<tr><td>${PGN[g]}</td><td>${P.length}</td><td>${Q(C.cos.map(x=>x.cof))}</td><td>${f2(C.el)}</td><td>${Q(C.cos.map(x=>x.opex))}</td><td>${f2(C.E*100)}</td><td>${$('roem').value==='co'?Q(C.cos.map(x=>x.roe)):f2(C.roe)}</td><td><b>${rg(C.lo,C.hi)}</b></td></tr>`);
+    rows.push(`<tr${BG[g]?' class="proto"':''}><td>${PGN[g]}</td><td>${P.length}</td><td>${Q(C.cos.map(x=>x.cof))}</td><td>${f2(C.el)}</td><td>${Q(C.cos.map(x=>x.opex))}</td><td>${f2(C.E*100)}</td><td>${$('roem').value==='co'?Q(C.cos.map(x=>x.roe)):f2(C.roe)}</td><td><b>${rg(C.lo,C.hi)}</b></td></tr>`);
   }
   $('grade').value=keep;
   $('ptab').innerHTML='<thead><tr><th>등급</th><th>회사</th><th>조달금리</th><th>EL</th><th>OPEX</th><th>자기자본</th><th>ROE</th><th>요구금리</th></tr></thead><tbody>'+rows.join('')+'</tbody>';
@@ -362,7 +365,7 @@ function ctab(){
   for(const g of Object.keys(PGN)){
     if(!gpool(g).length||!LAST.y[g])continue;
     $('grade').value=g;const C=costp(LAST,true);
-    for(const x of C.cos.slice().sort((a,b)=>b.req-a.req))rows.push(`<tr data-co="${x.n}"${x.n===sel?' class="on"':''}><td>${x.n}</td><td>${x.rt}</td><td>${f2(x.cof)}</td><td>${sg(x.cf)}</td><td>${f2(C.el)}</td><td>${f2(x.opex)}</td><td>${f2(x.E*100)}</td><td>${f2(x.roe)}</td><td><b>${f2(x.req)}</b></td></tr>`);
+    for(const x of C.cos.slice().sort((a,b)=>b.req-a.req))rows.push(`<tr data-co="${x.n}" class="${x.n===sel?'on ':''}${BG[g]?'proto':''}"><td>${x.n}</td><td>${x.rt}</td><td>${f2(x.cof)}</td><td>${sg(x.cf)}</td><td>${f2(C.el)}</td><td>${f2(x.opex)}</td><td>${f2(x.E*100)}</td><td>${f2(x.roe)}</td><td><b>${f2(x.req)}</b></td></tr>`);
   }
   $('grade').value=keep;
   $('ctab').innerHTML='<thead><tr><th>회사</th><th>등급</th><th>조달금리</th><th>회사 가산</th><th>EL</th><th>OPEX</th><th>자기자본</th><th>ROE</th><th>요구금리</th></tr></thead><tbody>'+rows.join('')+'</tbody>';
